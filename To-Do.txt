@@ -1,0 +1,8 @@
+To-Do:
+- Setup the Open AI API
+- Make the Model able to response
+- Make the Model not lose memory between chat
+- Make the Model answer based around the corpus
+- Setup Fastapi and API endpoint
+- Make the API only respont to valid request (token from fragrance shop)
+- Test API endpoint
