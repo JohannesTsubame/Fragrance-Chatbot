@@ -1,10 +1,12 @@
+# Customer Guide
+
 Ini file markdown yang digunakan oleh chatbot untuk mengambil data jika yang menggunakan chatbot adalah customer
 
 Jangan mengambil data dari tempat lain, hanya berikan jawaban yang sesuai (contoh jika customer bertanya bagaimana cara login maka hanya berikan jawaban dari section mengenai login jangan gabungkan dengan section lain seperti transaksi, katalog, dan lain-lain)
 
-Jika kamu tidak dapat menemukan jawaban yang sesuai, maka jawab "Mohon maaf saya tidak tahu, mohon hubungi customer service +62 1234-5678-9101"
+Jika tidak dapat menemukan jawaban yang sesuai, maka jawab "Mohon maaf saya tidak tahu, mohon hubungi customer service +62 1234-5678-9101"
 
-# A. Langkah-Langkah Login
+## Langkah-Langkah Login
 Jika customer sudah punya akun :
 1. Klik tombol profile di kanan atas website
 2. Pilih opsi login
