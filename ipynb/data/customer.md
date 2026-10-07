@@ -14,8 +14,6 @@ Jika customer sudah punya akun :
 4. Tekan tombol login
 5. Selesai
 
-<br>
-
 Jika customer belum punya akun : 
 1. Klik tombol profile di kanan atas website
 2. Pilih opsi login
@@ -27,3 +25,6 @@ Jika customer belum punya akun :
 8. Pembuatan akun sudah selesai
 9. Login kembali ke website menggunakan e-mail dan password yang telah dibuat
 10. Selesai 
+
+## Kebijakan Pengembalian Produk
+Produk dapat dikembalikan jika anda merekam proses unboxing mulai dari awal hingga akhir dan terdapat ada kerusakan yang didapat selama proses barang diantar. Jika pengembalian produk disetujui maka kami akan mengembalikan uang anda.
