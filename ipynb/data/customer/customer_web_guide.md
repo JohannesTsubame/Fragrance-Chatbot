@@ -3,7 +3,7 @@
 Panduan ini menjelaskan cara mendaftar akun dan masuk (login) di Fragrance de la Vie.
 
 ## Pendaftaran Akun
-
+Berikut adalah langkah-langkah untuk mendaftarkan akun ke website Fragrance de la Vie
 1. Buka situs web, lalu klik **Daftar** di pojok kanan atas.
 2. Isi **nama lengkap**, **alamat email**, **nomor HP**, dan **kata sandi**.
 3. Centang persetujuan Syarat & Ketentuan serta Kebijakan Privasi.
@@ -13,7 +13,7 @@ Panduan ini menjelaskan cara mendaftar akun dan masuk (login) di Fragrance de la
 > **Syarat kata sandi:** minimal 8 karakter, terdiri dari huruf besar, angka, dan karakter khusus.
 
 ## Masuk (Login)
-
+Berikut adalah langkah-langkah untuk login ke website Fragrance de la Vie
 1. Klik **Masuk** di halaman utama.
 2. Masukkan email dan kata sandi yang sudah terdaftar.
 3. Klik **Masuk Sekarang**.
