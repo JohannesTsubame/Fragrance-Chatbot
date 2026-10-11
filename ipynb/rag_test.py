@@ -6,6 +6,9 @@ from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.messages import HumanMessage, AIMessage
+from google import genai
+
+import time
 
 import os
 from dotenv import load_dotenv
@@ -48,6 +51,16 @@ def retrieve_with_scores(query: str)->str:
     context = "\n\n".join(doc.page_content for doc in docs)
 
     return context
+
+# Fallback to original question if the rewritten question is bad
+def safe_retrieve(query: str, retries: int = 2) -> str:
+    for attempt in range(retries + 1):
+        try:
+            return retrieve_with_scores(query=query)
+        except Exception as e:
+            if attempt == retries:
+                raise
+            time.sleep(2 ** attempt)
 
 llm = ChatGoogleGenerativeAI(
     model=os.getenv("CHAT_MODEL"),
@@ -98,10 +111,11 @@ def answer(question: str, history: list)->str:
         standalone = (rewrite_prompt | llm).invoke(
             {"history": history, "question": question}
         ).text
+        print("REWRITTEN:", repr(standalone), type(standalone))
     else:
         standalone = question
 
-    context = retrieve_with_scores(query=standalone)
+    context = safe_retrieve(query=standalone)
 
     if not context.strip():
         reply = fallback 
@@ -121,15 +135,39 @@ def answer(question: str, history: list)->str:
     return reply
 
 if __name__ == "__main__":
-    try:
-        history = []
-        while True:
-            user_input = input("> ")
-            if user_input.lower() in ["exit", "quit", "bye"]:
-                print("\nCONNECTION TERMINATED")
-                break
+    # try:
+    #     history = []
+    #     while True:
+    #         user_input = input("> ")
+    #         if user_input.lower() in ["exit", "quit", "bye"]:
+    #             print("\nCONNECTION TERMINATED")
+    #             break
 
-            response = answer(question=user_input, history=history)
-            print("< ", response)
-    except KeyboardInterrupt:
-        print("\nCONNECTION TERMINATED")
+    #         response = answer(question=user_input, history=history)
+    #         print("< ", response)
+    # except KeyboardInterrupt:
+    #     print("\nCONNECTION TERMINATED")
+    tests = [
+        "test",
+        "apa kebijakan data dan privasi toko ini",
+        "Bagaimana kebijakan data dan privasi di toko Fragrance de la Vie?",
+    ]
+
+    for t in tests:
+        try:
+            v = query_embeddings.embed_query(t)
+            print("OK  ", len(v), "|", t)
+        except Exception as e:
+            print("FAIL", "|", t, "|", str(e)[:80])
+
+        
+    client = genai.Client()   # reads GOOGLE_API_KEY from the environment
+    r = client.models.embed_content(
+        model="gemini-embedding-001",
+        contents="Bagaimana kebijakan data dan privasi di toko Fragrance de la Vie?",
+    )
+    print(len(r.embeddings[0].values))
+
+    history = []
+    print(answer("Bagaimana saya login", history))
+    print(answer("apa kebijakan data dan privasi toko ini", history))
