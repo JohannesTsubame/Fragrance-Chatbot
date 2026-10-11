@@ -16,3 +16,5 @@ htmlcov/
 .idea/   
 key.txt
 chroma_db/
+faiss_customer/
+faiss_customer_multi/
