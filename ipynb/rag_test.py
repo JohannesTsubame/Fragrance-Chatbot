@@ -115,7 +115,7 @@ def answer(question: str, history: list)->str:
     else:
         standalone = question
 
-    context = safe_retrieve(query=standalone)
+    context = retrieve_with_scores(question)
 
     if not context.strip():
         reply = fallback 
@@ -135,39 +135,40 @@ def answer(question: str, history: list)->str:
     return reply
 
 if __name__ == "__main__":
-    # try:
-    #     history = []
-    #     while True:
-    #         user_input = input("> ")
-    #         if user_input.lower() in ["exit", "quit", "bye"]:
-    #             print("\nCONNECTION TERMINATED")
-    #             break
+    try:
+        history = []
+        while True:
+            user_input = input("> ")
+            if user_input.lower() in ["exit", "quit", "bye"]:
+                print("\nCONNECTION TERMINATED")
+                break
 
-    #         response = answer(question=user_input, history=history)
-    #         print("< ", response)
-    # except KeyboardInterrupt:
-    #     print("\nCONNECTION TERMINATED")
-    tests = [
-        "test",
-        "apa kebijakan data dan privasi toko ini",
-        "Bagaimana kebijakan data dan privasi di toko Fragrance de la Vie?",
-    ]
+            response = answer(question=user_input, history=history)
+            print("< ", response)
+    except KeyboardInterrupt:
+        print("\nCONNECTION TERMINATED")
+    # tests = [
+    #     "test",
+    #     "apa kebijakan data dan privasi toko ini",
+    #     "Bagaimana kebijakan data dan privasi di toko Fragrance de la Vie?",
+    # ]
 
-    for t in tests:
-        try:
-            v = query_embeddings.embed_query(t)
-            print("OK  ", len(v), "|", t)
-        except Exception as e:
-            print("FAIL", "|", t, "|", str(e)[:80])
+    # for t in tests:
+    #     try:
+    #         v = query_embeddings.embed_query(t)
+    #         print("OK  ", len(v), "|", t)
+    #     except Exception as e:
+    #         print("FAIL", "|", t, "|", str(e)[:80])
 
         
-    client = genai.Client()   # reads GOOGLE_API_KEY from the environment
-    r = client.models.embed_content(
-        model="gemini-embedding-001",
-        contents="Bagaimana kebijakan data dan privasi di toko Fragrance de la Vie?",
-    )
-    print(len(r.embeddings[0].values))
+    # client = genai.Client()   # reads GOOGLE_API_KEY from the environment
+    # r = client.models.embed_content(
+    #     model="gemini-embedding-001",
+    #     contents="Bagaimana kebijakan data dan privasi di toko Fragrance de la Vie?",
+    # )
+    # print(len(r.embeddings[0].values))
 
-    history = []
-    print(answer("Bagaimana saya login", history))
-    print(answer("apa kebijakan data dan privasi toko ini", history))
+    # history = []
+    # print(answer("Bagaimana saya login", history))
+    # time.sleep(0.352)
+    # print(answer("Berapa lama proses nya?", history))
