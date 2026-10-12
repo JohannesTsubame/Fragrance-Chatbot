@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
 from src.customer_answer import customer_answer
+from typing import List, Tuple
 
 app = FastAPI()
 
@@ -12,3 +13,10 @@ async def rag_customer(payload: question_from_js):
     history = []
     return customer_answer(question=payload.question, history=history)
 
+class question_from_js_list(BaseModel):
+    question: str
+    history: List[Tuple[str, str]]
+
+@app.post("/rag/customer_list")
+async def rag_customer_list(payload: question_from_js_list):
+    return customer_answer(question=payload.question, history=payload.history)
