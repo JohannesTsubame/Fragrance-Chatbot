@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat Test</title>
+<style>
+  :root {
+    --bg: #f3f4f6;
+    --panel: #ffffff;
+    --text: #1f2430;
+    --muted: #6b7280;
+    --border: #e2e5ea;
+    --user: #2f5bea;
+    --user-text: #ffffff;
+    --ai: #eef0f4;
+    --error-bg: #fdecec;
+    --error-text: #a12626;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14161b;
+      --panel: #1d2027;
+      --text: #e8eaee;
+      --muted: #9aa1ad;
+      --border: #2d313b;
+      --user: #4a74f5;
+      --ai: #2a2e38;
+      --error-bg: #3a1f1f;
+      --error-text: #f2a3a3;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  #launcher {
+    position: fixed; right: 24px; bottom: 24px;
+    padding: 12px 20px; border: 0; border-radius: 999px;
+    background: var(--user); color: var(--user-text);
+    font: inherit; font-weight: 600; cursor: pointer;
+  }
+  #launcher:focus-visible, button:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--user); outline-offset: 2px;
+  }
+
+  #chat-window {
+    position: fixed; right: 24px; bottom: 24px;
+    width: 380px; max-width: calc(100vw - 32px);
+    height: 560px; max-height: calc(100vh - 32px);
+    display: flex; flex-direction: column;
+    background: var(--panel);
+    border: 1px solid var(--border); border-radius: 14px;
+    overflow: hidden;
+  }
+  #chat-window[hidden], #launcher[hidden] { display: none; }
+
+  .chat-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 14px; border-bottom: 1px solid var(--border);
+  }
+  .chat-header h1 { font-size: 15px; margin: 0; font-weight: 600; }
+  #close-btn {
+    border: 0; background: transparent; color: var(--muted);
+    font-size: 22px; line-height: 1; width: 32px; height: 32px;
+    border-radius: 8px; cursor: pointer;
+  }
+  #close-btn:hover { background: var(--ai); color: var(--text); }
+
+  #messages {
+    flex: 1; overflow-y: auto; padding: 14px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .empty { margin: auto; color: var(--muted); font-size: 14px; text-align: center; }
+
+  .msg {
+    max-width: 82%; padding: 9px 13px; border-radius: 14px;
+    font-size: 14.5px; line-height: 1.45;
+    white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  .msg.user { align-self: flex-end; background: var(--user); color: var(--user-text); border-bottom-right-radius: 4px; }
+  .msg.ai   { align-self: flex-start; background: var(--ai); border-bottom-left-radius: 4px; }
+  .msg.error { align-self: flex-start; background: var(--error-bg); color: var(--error-text); border-bottom-left-radius: 4px; }
+  .msg.typing { color: var(--muted); font-style: italic; }
+
+  #chat-form {
+    display: flex; gap: 8px; align-items: flex-end;
+    padding: 10px; border-top: 1px solid var(--border);
+  }
+  #prompt {
+    flex: 1; resize: none; max-height: 120px;
+    padding: 9px 11px; font: inherit; font-size: 14.5px;
+    color: var(--text); background: var(--bg);
+    border: 1px solid var(--border); border-radius: 10px;
+  }
+  #send-btn {
+    border: 0; border-radius: 10px; padding: 10px 16px;
+    background: var(--user); color: var(--user-text);
+    font: inherit; font-weight: 600; cursor: pointer;
+  }
+  #send-btn:disabled { opacity: .5; cursor: not-allowed; }
+</style>
+</head>
+<body>
+
+<button id="launcher" type="button" hidden>Open chat</button>
+
+<section id="chat-window" aria-label="Chat">
+  <div class="chat-header">
+    <h1>Chat</h1>
+    <button id="close-btn" type="button" aria-label="Close chat and clear history">&times;</button>
+  </div>
+  <div id="messages" aria-live="polite"></div>
+  <form id="chat-form">
+    <textarea id="prompt" rows="1" placeholder="Type a message" aria-label="Message"></textarea>
+    <button id="send-btn" type="submit">Send</button>
+  </form>
+</section>
+
+<script>
+  // ====== CONFIG ======
+  const API_URL = "http://localhost:8000/rag/customer_list";
+
+  // ====== STATE ======
+  // Chat history lives here. It is sent with every request and
+  // replaced by whatever list the endpoint returns.
+  let chatHistory = [];
+  let sessionId = 0;      // bumps on close so late responses are ignored
+  let isSending = false;
+
+  // ====== ELEMENTS ======
+  const chatWindow = document.getElementById("chat-window");
+  const launcher   = document.getElementById("launcher");
+  const closeBtn   = document.getElementById("close-btn");
+  const messagesEl = document.getElementById("messages");
+  const form       = document.getElementById("chat-form");
+  const promptEl   = document.getElementById("prompt");
+  const sendBtn    = document.getElementById("send-btn");
+
+  // ====== UI HELPERS ======
+  function showEmptyState() {
+    messagesEl.innerHTML = "";
+    const p = document.createElement("p");
+    p.className = "empty";
+    p.id = "empty-state";
+    p.textContent = "Send a message to start the conversation.";
+    messagesEl.appendChild(p);
+  }
+
+  function addMessage(role, text) {
+    const empty = document.getElementById("empty-state");
+    if (empty) empty.remove();
+    const div = document.createElement("div");
+    div.className = "msg " + role;
+    div.textContent = text;          // textContent: no HTML injection
+    messagesEl.appendChild(div);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    return div;
+  }
+
+  function setSending(state) {
+    isSending = state;
+    sendBtn.disabled = state;
+  }
+
+  function autoGrow() {
+    promptEl.style.height = "auto";
+    promptEl.style.height = Math.min(promptEl.scrollHeight, 120) + "px";
+  }
+
+  // ====== SEND ======
+  async function sendMessage(prompt) {
+    const mySession = sessionId;
+    addMessage("user", prompt);
+    const typing = addMessage("ai typing", "Thinking…");
+    setSending(true);
+
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: prompt, history: chatHistory })
+      });
+
+      if (!res.ok) throw new Error("Server returned " + res.status);
+      const data = await res.json();
+
+      if (mySession !== sessionId) return;   // chat was closed meanwhile
+
+      const answer = data.answer ?? data.response ?? data.reply;
+      if (typeof answer !== "string") {
+        throw new Error('Response is missing an "answer" field');
+      }
+
+      // Endpoint returns the updated history; store it for the next request.
+      if (Array.isArray(data.history)) chatHistory = data.history;
+
+      typing.remove();
+      addMessage("ai", answer);
+    } catch (err) {
+      if (mySession !== sessionId) return;
+      typing.remove();
+      addMessage("error", "Request failed: " + err.message);
+    } finally {
+      if (mySession === sessionId) {
+        setSending(false);
+        promptEl.focus();
+      }
+    }
+  }
+
+  // ====== EVENTS ======
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const prompt = promptEl.value.trim();
+    if (!prompt || isSending) return;
+    promptEl.value = "";
+    autoGrow();
+    sendMessage(prompt);
+  });
+
+  promptEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      form.requestSubmit();
+    }
+  });
+  promptEl.addEventListener("input", autoGrow);
+
+  closeBtn.addEventListener("click", () => {
+    chatHistory = [];          // delete everything in the history list
+    sessionId++;               // invalidate any in-flight request
+    setSending(false);
+    messagesEl.innerHTML = "";
+    promptEl.value = "";
+    autoGrow();
+    chatWindow.hidden = true;
+    launcher.hidden = false;
+  });
+
+  launcher.addEventListener("click", () => {
+    showEmptyState();          // new chat starts with chatHistory = []
+    launcher.hidden = true;
+    chatWindow.hidden = false;
+    promptEl.focus();
+  });
+
+  // ====== INIT ======
+  showEmptyState();
+</script>
+</body>
+</html>

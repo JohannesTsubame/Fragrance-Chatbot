@@ -72,7 +72,8 @@ prompt = ChatPromptTemplate.from_messages([
     ("system",
      "You are a helpful customer support assistant. "
      "Answer the question using ONLY the context below. "
-     "If the context does not contain the answer, say you don't know. "
+     "If the context does not contain the answer, say you don't know and apologize for it. "
+     "If you don't know the answer then guide the user to human customer service with phone number +62 1234-5678 "
      "Reply in the same language as the question.\n\n"
      "Context:\n{context}"),
     MessagesPlaceholder("history"),
@@ -133,7 +134,8 @@ def customer_answer(question: str, history: list)->str:
     del history[:-max_convo * 2]
 
     reply_json = {
-        "answer" : reply
+        "answer" : reply,
+        "history" : history
     }
 
     return reply_json

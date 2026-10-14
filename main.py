@@ -1,9 +1,17 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from src.customer_answer import customer_answer
 from typing import List, Tuple
 
 app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],    # which origins may call the API
+    allow_methods=["*"],    # which HTTP methods (POST, GET, ...)
+    allow_headers=["*"],    # which request headers (Content-Type, ...)
+)
 
 class question_from_js(BaseModel):
     question: str
@@ -15,7 +23,7 @@ async def rag_customer(payload: question_from_js):
 
 class question_from_js_list(BaseModel):
     question: str
-    history: List[Tuple[str, str]]
+    history: list
 
 @app.post("/rag/customer_list")
 async def rag_customer_list(payload: question_from_js_list):
