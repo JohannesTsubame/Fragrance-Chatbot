@@ -28,3 +28,11 @@ class question_from_js_list(BaseModel):
 @app.post("/rag/customer_list")
 async def rag_customer_list(payload: question_from_js_list):
     return customer_answer(question=payload.question, history=payload.history)
+
+
+class User(BaseModel):
+    role: str
+
+@app.post("/role")
+async def user_role(from_user: User):
+    pass
