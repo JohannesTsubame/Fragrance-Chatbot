@@ -34,6 +34,7 @@ def retrieve_with_scores(query: str)->str:
     then filter out chunk that have score lower than  0.60
     then return the combined page content of all chunk as context 
     """
+    print("EMBEDDING QUERY:", repr(query), type(query))
 
     results = vectorstore.similarity_search_with_relevance_scores(
         query=query,
@@ -116,7 +117,7 @@ def customer_answer(question: str, history: list)->str:
     else:
         standalone = question
 
-    context = retrieve_with_scores(question)
+    context = retrieve_with_scores(standalone)
 
     if not context.strip():
         reply = fallback 

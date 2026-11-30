@@ -44,6 +44,8 @@ def retrieve_with_scores(query: str)->str:
     then return the combined page content of all chunk as context 
     """
 
+    print("EMBEDDING QUERY:", repr(query), type(query))
+
     results = vectorstore.similarity_search_with_relevance_scores(
         query=query,
         k=5
@@ -115,17 +117,26 @@ def chatbot_answer(question: str, history: list)->dict:
     if the question might not fit the chunks but is still relevant
     then rewrite the prompt to fit the chunks 
     """
-    # Check if theres conversation history
-    if history: 
-        # Rewrite the prompt so that it fits the chunks
-        standalone = (rewrite_prompt | llm).invoke(
-            {"history": history, "question": question}
-        ).text
-        print("REWRITTEN:", repr(standalone), type(standalone))
-    else:
-        standalone = question
 
-    context = retrieve_with_scores(standalone)
+    standalone = question
+
+    # Check if theres conversation history
+    if history:
+        try:
+            rewritten = (rewrite_prompt | llm).invoke(
+                {"history": history, "question": question}
+            ).text
+            # .text may be a method in older langchain-core versions
+            if callable(rewritten):
+                rewritten = rewritten()
+            if isinstance(rewritten, str) and rewritten.strip():
+                standalone = rewritten.strip()
+        except Exception as e:
+            print("Rewrite failed, using original question:", e)
+
+    print("REWRITTEN:", repr(standalone))
+
+    context = safe_retrieve(standalone)
 
     if not context.strip():
         reply = fallback 
